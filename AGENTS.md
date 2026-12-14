@@ -70,6 +70,7 @@ The tests that drive a real Harness need the installed packages, resolved from t
 
 - **npm global** — `<npm root -g>/@deepseek-ai/dsh/node_modules/@deepseek-ai`.
 - **A monorepo checkout** — the directory behind the `dsh` launcher on `PATH`. There the three packages the format test needs do **not** share one `node_modules`: `apps/cli` carries `dsh-session`, while `dsh-session-format-catalog` and `dsh-session-format-v3-to-v4` sit under `packages/session/`. Probe each package separately instead of assuming one directory holds all three.
+- **The `Session` class moved at 0.3.0-rc.1** — `dsh-session` became a library whose `Session` is an interface, and the class now lives in `dsh-session-store`. `dsh-format.test.ts` reads the store's class when that package is present and falls back to the library's export otherwise, so one test covers both lines.
 
 Rules for anything that locates the installation:
 

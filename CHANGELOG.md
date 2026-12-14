@@ -15,6 +15,13 @@ For CI, every version's release note is assembled from `Header` and `Endfix`, ex
 
 **full_changelog!**
 
+## 0.2.0
+
+### Compatibility
+
+- Declare `engines.dsh` for the 0.2 line and 0.3.0-rc.1, so a 0.3 install no longer refuses the plugin as an incompatible version. / 声明 `engines.dsh` 覆盖 0.2 系列与 0.3.0-rc.1，0.3 安装不再把插件判为版本不兼容。
+- Read the `Session` class from `dsh-session-store` and build test sessions over `ArraySessionData`, so the format test covers 0.3.0-rc.1 as well. / 从 `dsh-session-store` 读取 `Session` 类并改用 `ArraySessionData` 构造测试会话，使格式测试同样覆盖 0.3.0-rc.1。
+
 ## 0.1.1
 
 ### Fixes

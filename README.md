@@ -19,10 +19,12 @@ It is the `!` of a terminal, moved into the chat box: no terminal window, no `ba
 
 The repository ships **sources only**: `dist/` is git-ignored build output, so a Git checkout holds nothing the Harness can load. The installable artifact is the tarball attached to a GitHub Release, which is already built:
 
+It requires DeepSeek Harness `^0.2.1-rc.1` or `^0.3.0-rc.1`, which the package declares as `engines.dsh`.
+
 In the Plugin page, choose **Add plugin**, then paste the release asset address for the version you want:
 
 ```text
-https://github.com/Mooling0602/dsh-hint-shell/releases/download/0.1.0/dsh-hint-shell-0.1.0.tgz
+https://github.com/Mooling0602/dsh-hint-shell/releases/download/0.2.0/dsh-hint-shell-0.2.0.tgz
 ```
 
 A downloaded asset works the same way through its local path (`./dsh-hint-shell-<version>.tgz`). Restart DSH after it installs.

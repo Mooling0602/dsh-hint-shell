@@ -19,10 +19,12 @@
 
 本仓库**只发布源码**：`dist/` 是被 git 忽略的构建产物，因此 Git 检出里没有 Harness 能加载的文件。可安装的产物是挂在 GitHub Release 上的 tarball，它已经构建好了：
 
+它要求 DeepSeek Harness `^0.2.1-rc.1` 或 `^0.3.0-rc.1`，包内以 `engines.dsh` 声明。
+
 在插件页选择 **添加插件**，粘贴你要安装的版本的发布资源地址：
 
 ```text
-https://github.com/Mooling0602/dsh-hint-shell/releases/download/0.1.0/dsh-hint-shell-0.1.0.tgz
+https://github.com/Mooling0602/dsh-hint-shell/releases/download/0.2.0/dsh-hint-shell-0.2.0.tgz
 ```
 
 下载到本地的资源同样可用，填它的本地路径即可（`./dsh-hint-shell-<version>.tgz`）。安装完成后重启 DSH。

@@ -54,6 +54,16 @@ async function check(label: string, body: () => void | Promise<void>): Promise<v
 const NEEDED = ['dsh-session', 'dsh-session-format-catalog', 'dsh-session-format-v3-to-v4'] as const;
 
 /**
+ * Package that carries the `Session` class from 0.3.0-rc.1 on.
+ *
+ * That release turned `@deepseek-ai/dsh-session` into a library whose `Session`
+ * is an interface, and moved the class to `@deepseek-ai/dsh-session-store`. It
+ * is optional here because the older line still exports the class itself, and
+ * the plugin supports both.
+ */
+const SESSION_STORE = 'dsh-session-store';
+
+/**
  * Whether a directory holds every package in {@link NEEDED}.
  *
  * @param modules - candidate `@deepseek-ai` directory.
@@ -170,7 +180,54 @@ const sessionModule: any = await load('dsh-session/lib/index.js');
 const formatModule: any = await load('dsh-session-format-v3-to-v4/lib/index.js');
 const catalogModule: any = await load('dsh-session-format-catalog/lib/index.js');
 
-const { Session, SessionId, SessionLogOffset, KNOWN_SESSION_EVENT_TYPES } = sessionModule;
+/**
+ * Read the `Session` class from wherever this installation keeps it.
+ *
+ * 0.3.0-rc.1 split the package: the class lives in the store plugin and the
+ * library keeps only the interface. Older releases export it from the library,
+ * so both are read and the store wins when it is present.
+ */
+const optional = async (name: string): Promise<any> =>
+  existsSync(join(modules, name, 'package.json')) ? load(`${name}/lib/index.js`) : undefined;
+
+const storeModule: any = await optional(SESSION_STORE);
+const dataModule: any = await optional('dsh-session-data');
+
+const Session = storeModule?.Session ?? sessionModule.Session;
+if (typeof Session !== 'function') {
+  throw new Error(`this Harness exports no Session class from ${SESSION_STORE} or dsh-session`);
+}
+
+const { SessionId, SessionLogOffset, KNOWN_SESSION_EVENT_TYPES, buildSessionHeader, checkSessionLog } = sessionModule;
+
+/**
+ * Build one Session over fresh or restored data.
+ *
+ * 0.2.x constructs through the static factories. From 0.3.0-rc.1 those are gone:
+ * the Session is built over writable Session data, which `ArraySessionData`
+ * supplies without a store. The test reads no plugin state, so the data service
+ * it binds only has to answer empty state lookups.
+ *
+ * @param meta - header fields for the Session.
+ * @param events - existing log for a restore, empty for a create.
+ * @param mode - `create` for new data, `restore` for opened events.
+ * @param inheritedEventCount - events inherited from a fork parent.
+ * @returns the constructed Session.
+ */
+function construct(meta: any, events: readonly any[], mode: 'create' | 'restore', inheritedEventCount = 0): any {
+  if (typeof Session.create === 'function') {
+    return mode === 'create'
+      ? Session.create(SessionId(meta.id), undefined, meta)
+      : Session.fromRestore(SessionId(meta.id), events, meta, SessionLogOffset(inheritedEventCount), 'detached');
+  }
+  const id = SessionId(meta.id);
+  const log = checkSessionLog(id, buildSessionHeader(id, meta), events, SessionLogOffset(inheritedEventCount), 'snapshot');
+  const data = new dataModule.ArraySessionData(log, {
+    getState: () => undefined,
+    getStates: () => ({ entries: [] }),
+  });
+  return Session.fromData(data, { mode });
+}
 const { releasedV4SessionFormatCodec, assertV4RowAdmission } = formatModule;
 const { sessionFormatCatalog } = catalogModule;
 
@@ -297,13 +354,7 @@ function reopen(session: any) {
     restore.decodeRow(row);
   }
   const artifact = restore.finish();
-  const restored = Session.fromRestore(
-    SessionId(artifact.header.id),
-    artifact.events,
-    artifact.header,
-    SessionLogOffset(artifact.inheritedEventCount),
-    'detached',
-  );
+  const restored = construct(artifact.header, artifact.events, 'restore', artifact.inheritedEventCount);
   const history = restored.surface.nodes
     .map((seq: number) => restored.eventAt(seq))
     .map((event: any) => restored.deriveEventMessage(event))
@@ -314,7 +365,7 @@ function reopen(session: any) {
 /** Create a real session in the same shape the store gives a brand-new chat. */
 function freshSession() {
   const meta = header();
-  const session = Session.create(SessionId(meta.id), undefined, meta);
+  const session = construct(meta, [], 'create');
   session.append('permission/preset', { preset: 'workspace-write' });
   session.append('sandbox/mode', { mode: 'workspace-write' });
   session.append('approval/policy', { policy: 'ask' });
